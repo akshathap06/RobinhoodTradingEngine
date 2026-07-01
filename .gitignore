@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Env / secrets
+.env
+.env.local
+*.local
+
+# Runtime data — OAuth tokens, logs, trained models, state, journals.
+# These are PERSONAL + contain secrets (Robinhood tokens). Never commit them;
+# each user generates their own. Keep the folder via .gitkeep.
+backend/data/*
+!backend/data/.gitkeep
+logs/
+*.log
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
