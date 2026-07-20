@@ -206,6 +206,38 @@ on any OS.
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[React / TypeScript UI] --> API[FastAPI API]
+    API --> AGENTS[Advisor and specialist agents]
+    API --> SIGNALS[Deterministic signal engine]
+    AGENTS --> DATA[Market, news, and portfolio services]
+    SIGNALS --> MODEL[Optional LightGBM meta-labeler]
+    MODEL --> GUARD[Deterministic Risk Guard]
+    SIGNALS --> GUARD
+    GUARD -->|live trading explicitly armed| MCP[Robinhood MCP client]
+    SIGNALS --> JOURNAL[Append-only trade journal]
+    JOURNAL --> TRAIN[Optional retraining workflow]
+```
+
+The model can rank or reject candidate setups, but it cannot bypass the deterministic risk guard. Live execution requires explicit configuration and runtime arming.
+
+## Testing
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest -q
+
+cd ../frontend
+npm ci
+npm run build
+```
+
+The current automated tests cover the highest-risk deterministic boundary: required stops, daily drawdown vetoes, position scaling, and liquidity rejection. Broker OAuth, third-party market data, scheduled operation, and end-to-end order placement still require isolated integration tests with non-production accounts.
+
 ## Project layout
 
 ```
@@ -230,12 +262,12 @@ SETUP.md                 # step-by-step onboarding
 
 ## Honest performance note
 
-This is a research tool, not a money printer. On the current small-cap universe, backtests show
-the intraday edge is **roughly break-even to slightly negative after realistic spread + slippage
-costs**. That’s exactly why live trading ships **off**, the model only takes its highest-conviction
-setups, and the whole system is built to **learn and improve from real outcomes over time**. Treat
-early live trading as paying tuition, keep the Agentic account funded with only what you can lose,
-and watch the Trade Memory card before trusting it with more.
+This repository does not include a versioned benchmark report that supports a profitability
+claim. The checked-in backtest and training code is research infrastructure; results depend on
+the selected universe, period, labeling rules, transaction-cost assumptions, and data quality.
+The journal and retraining paths implement a feedback mechanism, but they do not prove that the
+model improves or that any strategy has positive expected value. Live trading therefore ships
+off and should remain off outside a controlled, independently reviewed environment.
 
 ---
 
