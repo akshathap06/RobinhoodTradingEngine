@@ -1,5 +1,9 @@
 # Robinhood Trading Engine
 
+[![CI](https://github.com/akshathap06/RobinhoodTradingEngine/actions/workflows/ci.yml/badge.svg)](https://github.com/akshathap06/RobinhoodTradingEngine/actions/workflows/ci.yml)
+
+**Python · FastAPI · LightGBM · multi-agent LLMs (Claude / GPT) · MCP · React + TypeScript**
+
 A local, self-hosted **AI trading desk** for Robinhood with two modes:
 
 1. **Advisor** *(moderate risk)* — paste a ticker, a headline, or a **screenshot** of a
@@ -19,6 +23,27 @@ reach the broker, and live trading is **OFF by default**.
 
 ---
 
+## Architecture
+
+```mermaid
+flowchart LR
+    UI[React + Vite UI<br/>Advisor / Agentic tabs] -->|REST| API[FastAPI backend]
+    API --> DATA[Market data<br/>Robinhood · Alpaca · yfinance · news]
+    API --> DESK[Analyst desk<br/>technical · fundamental · news · macro · sentiment agents]
+    DESK --> PM[Portfolio manager<br/>verdict + entry / stop / target]
+    API --> AUTO[Autopilot<br/>intraday scanner]
+    AUTO --> ML[LightGBM meta-labeler<br/>trade selection]
+    PM --> RISK{{Deterministic<br/>Risk Guard}}
+    ML --> RISK
+    RISK -->|approved only| EXEC[Robinhood execution<br/>via MCP]
+    EXEC --> MEM[(Trade memory<br/>journal + audit log)]
+    MEM -->|nightly retrain| ML
+```
+
+No order can reach the broker without passing the Risk Guard, which is plain, unit-tested Python, not an LLM. It sizes or vetoes every trade using buying power, per-position caps, a daily-drawdown circuit breaker, a liquidity floor, and a mandatory stop loss.
+
+---
+
 ## Table of contents
 - [What you need](#what-you-need)
 - [Quickstart](#quickstart) · or the step-by-step [`SETUP.md`](./SETUP.md)
@@ -29,6 +54,7 @@ reach the broker, and live trading is **OFF by default**.
 - [How the learning works](#how-the-learning-works)
 - [Always-on + desktop app (optional, macOS)](#always-on--desktop-app-optional-macos)
 - [Project layout](#project-layout)
+- [Testing](#testing)
 - [Honest performance note](#honest-performance-note)
 - [Disclaimer](#disclaimer)
 
@@ -225,6 +251,17 @@ frontend/
 .env.example             # copy to .env and add your keys
 SETUP.md                 # step-by-step onboarding
 ```
+
+---
+
+## Testing
+
+```bash
+cd backend
+python -m pytest -q tests
+```
+
+The Risk Guard has offline unit tests covering every veto and sizing rule. They need no API keys or network, and CI runs them on every push alongside a frontend type-check and build.
 
 ---
 
