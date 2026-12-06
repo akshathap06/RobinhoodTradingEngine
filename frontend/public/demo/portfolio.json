@@ -1,0 +1,1 @@
+{"connected":false,"message":"Robinhood not connected. Run `python -m app.execution.login` in backend/ to authorize your Agentic account."}

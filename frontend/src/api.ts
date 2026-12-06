@@ -1,3 +1,4 @@
+import { demoApi } from "./demo/demoApi";
 export type Bias = "bullish" | "bearish" | "neutral";
 
 export interface Candle {
@@ -342,7 +343,7 @@ async function jpost<T>(path: string, body: unknown): Promise<T> {
   return res.json();
 }
 
-export const api = {
+const realApi = {
   config: () => fetch(`${BASE}/config`).then((r) => r.json() as Promise<AppConfig>),
   analyze: (body: { symbol?: string; context?: string; timeframe?: string; interval?: string; deep?: boolean }) =>
     jpost<AnalysisResult>("/analyze", body),
@@ -384,6 +385,11 @@ export const api = {
   mlTrain: () => fetch(`${BASE}/ml/train`, { method: "POST" }).then((r) => r.json()),
   journal: () => fetch(`${BASE}/agentic/journal`).then((r) => r.json() as Promise<JournalResponse>),
 };
+
+// VITE_DEMO=1 builds the hosted demo: same UI, recorded backend responses.
+export const DEMO = import.meta.env.VITE_DEMO === "1";
+export const api: typeof realApi = DEMO ? (demoApi as unknown as typeof realApi) : realApi;
+
 
 export interface JournalTrade {
   id: string;

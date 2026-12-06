@@ -1,0 +1,1 @@
+{"llm_enabled":false,"llm_provider":"none","live_trading_enabled":false,"require_manual_approval":true,"robinhood_authenticated":false,"robinhood_mcp_url":"https://agent.robinhood.com/mcp/trading","data_source":"yfinance","risk":{"max_position_usd":1000.0,"max_position_pct":20.0,"max_daily_drawdown_pct":5.0,"min_avg_dollar_volume":2000000.0,"require_stop":true}}
