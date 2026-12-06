@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, type AdvisorResult, type AnalysisResult, type AppConfig } from "./api";
+import { api, DEMO, type AdvisorResult, type AnalysisResult, type AppConfig } from "./api";
+import { DEMO_SYMBOLS } from "./demo/demoApi";
 import PriceChart from "./components/PriceChart";
 import SynthesisCard from "./components/SynthesisCard";
 import AgentGrid from "./components/AgentGrid";
@@ -103,6 +104,7 @@ export default function App() {
 
   return (
     <div className="mx-auto min-h-screen max-w-7xl px-4 py-6">
+      {DEMO && <DemoBanner />}
       <Header config={config} liveArmed={liveArmed} />
 
       {/* Nav */}
@@ -195,7 +197,16 @@ export default function App() {
                 />
               </label>
             )}
-            {SUGGESTIONS.map((s) => (
+            {DEMO && DEMO_SYMBOLS.map((sym) => (
+              <button
+                key={sym}
+                onClick={() => analyzeSymbol(sym)}
+                className="rounded-full border border-emerald-500/25 bg-emerald-500/5 px-2.5 py-1 text-xs font-semibold text-emerald-300/90 hover:border-emerald-400/50 hover:text-emerald-200"
+              >
+                {sym}
+              </button>
+            ))}
+            {!DEMO && SUGGESTIONS.map((s) => (
               <button
                 key={s}
                 onClick={() => {
@@ -269,7 +280,7 @@ export default function App() {
 
       {!advisor && !loading && (
         <EmptyState
-          llmKnownOff={!!config && !config.llm_enabled}
+          llmKnownOff={!DEMO && !!config && !config.llm_enabled}
           connected={config?.robinhood_authenticated}
         />
       )}
@@ -353,6 +364,20 @@ function FundamentalsCard({ f }: { f: AnalysisResult["fundamentals"] }) {
         <Stat label="Earnings" value={f.next_earnings_date || "—"} />
       </div>
     </Card>
+  );
+}
+
+function DemoBanner() {
+  return (
+    <div className="mb-4 rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-4 py-2.5 text-xs text-amber-100/80">
+      <span className="font-semibold text-amber-300">Live demo · simulated market data.</span>{" "}
+      Every result is real output from this repo's agents, indicators, portfolio manager and Risk Guard,
+      recorded on seeded, simulated prices (not real quotes) with the LLM off. No broker is connected and no
+      orders are sent. Pick a ticker below to run the desk.{" "}
+      <a className="underline decoration-amber-300/40 hover:text-amber-200" href="https://github.com/akshathap06/RobinhoodTradingEngine" target="_blank" rel="noreferrer">
+        Source on GitHub ↗
+      </a>
+    </div>
   );
 }
 
