@@ -37,30 +37,58 @@ def _weighted_score(verdicts: list[AgentVerdict]) -> float:
     return num / den if den else 0.0
 
 
+# A structural level is only used for the stop if it sits within this many ATRs;
+# beyond that the stop falls back to a volatility (ATR) stop.
+_MAX_STOP_ATR = 3.0
+_MIN_STOP_ATR = 1.0
+_MIN_REWARD_RISK = 2.0
+
+
 def _build_plan(score: float, tech: Optional[TechnicalSnapshot],
                 last_price: float) -> TradePlan:
     if not tech or not last_price:
         return TradePlan(action="hold", rationale="Insufficient data for a plan.")
 
     atr = tech.atr or (last_price * 0.02)
+    # Levels arrive sorted ascending, so pick the *nearest* level on each side
+    # explicitly rather than relying on list position.
+    supports = [s for s in tech.support if s < last_price]
+    resistances = [r for r in tech.resistance if r > last_price]
+    nearest_support = max(supports) if supports else None
+    nearest_resistance = min(resistances) if resistances else None
 
     if score > 0.18:
-        # Long: stop below structure/ATR, target at resistance or 2R
-        stop = round(min(last_price - 1.5 * atr,
-                         tech.support[0] if tech.support else last_price - 1.5 * atr), 2)
+        # Long: stop just under the nearest support if it is close enough,
+        # otherwise 1.5x ATR; never tighter than 1x ATR.
+        stop = last_price - 1.5 * atr
+        if nearest_support is not None and last_price - nearest_support <= _MAX_STOP_ATR * atr:
+            stop = nearest_support - 0.1 * atr
+        stop = min(stop, last_price - _MIN_STOP_ATR * atr)
         risk = last_price - stop
-        target = round(tech.resistance[0] if tech.resistance else last_price + 2 * risk, 2)
-        return TradePlan(action="buy", entry=round(last_price, 2), stop=stop,
-                         target=target,
-                         rationale="Desk net-bullish; entry near market, stop below "
-                                   "nearest support/1.5xATR, target at resistance/2R.")
+        # Target: first resistance that pays at least 2R, else a 2R objective.
+        target = last_price + _MIN_REWARD_RISK * risk
+        for r in sorted(resistances):
+            if r - last_price >= _MIN_REWARD_RISK * risk:
+                target = r
+                break
+        return TradePlan(action="buy", entry=round(last_price, 2), stop=round(stop, 2),
+                         target=round(target, 2),
+                         rationale="Desk net-bullish; entry near market, stop under the "
+                                   "nearest support (or 1.5x ATR), target at the first "
+                                   "resistance paying >= 2R.")
     if score < -0.18:
-        stop = round(max(last_price + 1.5 * atr,
-                         tech.resistance[0] if tech.resistance else last_price + 1.5 * atr), 2)
+        stop = last_price + 1.5 * atr
+        if nearest_resistance is not None and nearest_resistance - last_price <= _MAX_STOP_ATR * atr:
+            stop = nearest_resistance + 0.1 * atr
+        stop = max(stop, last_price + _MIN_STOP_ATR * atr)
         risk = stop - last_price
-        target = round(tech.support[0] if tech.support else last_price - 2 * risk, 2)
-        return TradePlan(action="sell", entry=round(last_price, 2), stop=stop,
-                         target=target,
+        target = last_price - _MIN_REWARD_RISK * risk
+        for s_ in sorted(supports, reverse=True):
+            if last_price - s_ >= _MIN_REWARD_RISK * risk:
+                target = s_
+                break
+        return TradePlan(action="sell", entry=round(last_price, 2), stop=round(stop, 2),
+                         target=round(max(target, 0.01), 2),
                          rationale="Desk net-bearish; reduce/avoid. (Note: agentic MCP "
                                    "supports long equities; 'sell' = trim/exit existing.)")
     return TradePlan(action="hold",
